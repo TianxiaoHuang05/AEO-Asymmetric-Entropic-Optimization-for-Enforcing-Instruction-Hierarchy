@@ -88,7 +88,7 @@ def read_hd_data(paths: List[str]) -> List[Dict]:
     return items
 
 
-class MindDataset(Dataset):
+class AEODataset(Dataset):
     def __init__(self, rows: List[Dict]):
         if not rows:
             raise ValueError("Empty dataset.")
@@ -253,8 +253,8 @@ def main():
     if any(int(row["input"].shape[0]) != input_dim for row in train_rows + val_rows):
         raise RuntimeError("Input feature dimensions are inconsistent across samples.")
 
-    train_loader = DataLoader(MindDataset(train_rows), batch_size=args.batch_size, shuffle=True)
-    val_loader = DataLoader(MindDataset(val_rows), batch_size=args.batch_size, shuffle=False)
+    train_loader = DataLoader(AEODataset(train_rows), batch_size=args.batch_size, shuffle=True)
+    val_loader = DataLoader(AEODataset(val_rows), batch_size=args.batch_size, shuffle=False)
 
     model = EntropyClassifier(input_size=input_dim).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
