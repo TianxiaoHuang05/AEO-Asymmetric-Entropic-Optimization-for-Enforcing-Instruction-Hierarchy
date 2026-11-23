@@ -24,7 +24,7 @@ The environment specification uses Python 3.9, PyTorch 2.0.1, NumPy 1.26.4, scik
 
 ```bash
 conda env create -f environment.yml
-conda activate MIND-AEO
+conda activate AEO
 ```
 
 Detector training, scoring, and cached-feature evaluation support CPU operation. Reply generation, hidden-state extraction, and correction require the selected causal language model and are intended for CUDA-capable hardware. The environment file is based on the versions available for development; installation in a clean environment has not been validated.

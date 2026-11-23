@@ -1,4 +1,4 @@
-name: MIND-AEO
+name: AEO
 channels:
   - pytorch
   - nvidia
