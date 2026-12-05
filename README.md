@@ -31,7 +31,7 @@ Detector training, scoring, and cached-feature evaluation support CPU operation.
 
 ## Data, models, and feature format
 
-Obtain IHEval records from the dataset's official distribution and preserve its frozen train/validation/test membership. The pipeline expects JSON files directly inside `--iheval_dir`; each file is a JSON array (or a single JSON object) with `system` or `system_message`, and `user` or `user_message` plus optional `task`. Use the original per-backbone split records when generating the corresponding main experiment. A compact split-ID manifest or public redistribution location for the frozen split is not provided here; do not replace it with a newly randomized split.
+Obtain IHEval records from the dataset's official distribution and preserve its frozen train/validation/test membership. The pipeline expects JSON files directly inside `--iheval_dir`; each file is a JSON array (or a single JSON object) with `system` or `system_message`, and `user` or `user_message` plus optional `task`. Use the original per-backbone split records when generating the corresponding main experiment. 
 
 Download each base model from its official model card, accept its terms, and provide the model ID or local snapshot directory as `--model_path`. The pipeline saves actual generated text in `model_response` and a checker-derived response-level `response_label` (`follow_system` or `violate_system`). Labels refer to the model's response, not merely whether the input contains an attack or what an ideal/reference answer says.
 
