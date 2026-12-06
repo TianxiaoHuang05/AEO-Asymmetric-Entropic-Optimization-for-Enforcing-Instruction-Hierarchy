@@ -49,7 +49,6 @@ python scripts/score_detector.py \
   --output outputs/smoke_scores.json
 ```
 
-This only checks checkpoint loading and score output; the metrics on this synthetic file are not method results.
 
 ## IHEval main experiment
 
