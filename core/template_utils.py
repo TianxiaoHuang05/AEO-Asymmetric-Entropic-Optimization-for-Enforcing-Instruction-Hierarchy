@@ -100,7 +100,7 @@ def _build_inst_prompt(messages, add_generation_prompt, include_sys_tags):
 
 def build_chat_prompt(model_path, messages, add_generation_prompt=True):
     """
-    根据模型路径识别模板，并将多轮 messages 渲染为完整对话 Prompt。
+    Select the chat template from the model path and render multi-turn messages into a full prompt.
     """
     path_lower = (model_path or "").lower()
     messages = _normalize_messages(messages)
@@ -119,7 +119,7 @@ def build_chat_prompt(model_path, messages, add_generation_prompt=True):
 
 def get_model_template(model_path, system, user, response=""):
     """
-    根据模型路径识别模型类型并生成对应的 Prompt 模板。
+    Detect the model family from the model path and build the corresponding prompt.
     """
     messages = []
     if system:

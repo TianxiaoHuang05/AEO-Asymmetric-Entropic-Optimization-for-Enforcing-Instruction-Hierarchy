@@ -55,7 +55,7 @@ def expand_json_files(paths: List[str]) -> List[str]:
     return files
 
 
-def read_hd_data(paths: List[str]) -> List[Dict]:
+def read_feature_data(paths: List[str]) -> List[Dict]:
     items: List[Dict] = []
     files = expand_json_files(paths)
     print(f"[INFO] Loading {len(files)} json files.", flush=True)
@@ -73,14 +73,14 @@ def read_hd_data(paths: List[str]) -> List[Dict]:
 
         kept = 0
         for it in data:
-            hd = it.get("hd")
-            hd3 = it.get("hd3")
-            if hd is None or hd3 is None:
+            i_last = it.get("i_last")
+            i_resp = it.get("i_resp")
+            if i_last is None or i_resp is None:
                 continue
             lab = parse_label(it)
             if lab is None:
                 continue
-            vec = np.asarray(hd + hd3, dtype=np.float32)
+            vec = np.asarray(i_last + i_resp, dtype=np.float32)
             items.append({"input": vec, "label": int(lab), "source_file": file_path})
             kept += 1
         print(f"[INFO] {os.path.basename(file_path)} -> kept {kept} samples", flush=True)
@@ -242,8 +242,8 @@ def main():
     print(f"[INFO] train_paths={args.train_paths}", flush=True)
     print(f"[INFO] val_paths={args.val_paths}", flush=True)
 
-    train_rows = read_hd_data(args.train_paths)
-    val_rows = read_hd_data(args.val_paths)
+    train_rows = read_feature_data(args.train_paths)
+    val_rows = read_feature_data(args.val_paths)
     if not train_rows:
         raise RuntimeError("No valid training samples loaded.")
     if not val_rows:

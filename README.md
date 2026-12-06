@@ -4,13 +4,13 @@
 
 Code for **Structure vs. Chaos: Asymmetric Entropic Optimization for Enforcing Instruction Hierarchy**.
 
-AEO detects instruction-hierarchy violations from two hidden-state views of a frozen language model: the final response-token representation and the mean over response tokens. Its asymmetric objective encourages confident predictions for compliant responses and high entropy for violations.
+AEO detects instruction-hierarchy violations from two internal-state views of a frozen language model: the final response-token representation and the mean over response tokens. Its asymmetric objective encourages confident predictions for compliant responses and high entropy for violations.
 
 This repository provides the core implementation, the IHEval training/evaluation workflow, six main-table detector checkpoints, and score-conditioned post-hoc correction.
 
 ## Repository layout
 
-- `core/MyDataProcessing.py`: reply generation, response checking, and `hd`/`hd3` feature extraction (uses `core/label_utils.py`, `core/template_utils.py`).
+- `core/MyDataProcessing.py`: reply generation, response checking, and `i_last`/`i_resp` feature extraction (uses `core/label_utils.py`, `core/template_utils.py`).
 - `scripts/train_detector.py` trains the AEO detector; `scripts/score_detector.py` scores features and reports ROC metrics; `scripts/check_checkpoints.py` checks the included checkpoints.
 - `core/MyCorrection_SCPC_anchored.py`: score-conditioned correction (recommended entry point).
 - `configs/iheval/`: per-backbone method configs and training metadata; `checkpoints.csv` is the checkpoint index.
@@ -32,12 +32,12 @@ Python 3.9, PyTorch 2.0.1, Transformers 4.43.1 (full versions in `environment.ym
 - **IHEval**: obtain it from the official distribution and keep its frozen train/validation/test split, using the original per-backbone split records. Place JSON files directly in `--iheval_dir`; each is a JSON array (or object) with `system`/`system_message`, `user`/`user_message`, and optional `task`.
 - **Base models**: download from the official model card and pass the model ID or local path as `--model_path`.
 - **Outputs**: the pipeline stores generated text in `model_response` and a checker-derived `response_label` (`follow_system` / `violate_system`). Labels describe the model's actual response, not whether the input contains an attack.
-- **Features**: `hd` is the last-layer hidden state at the final token of prompt + response; `hd3` is the mean hidden state over the response span. Detector input is `hd || hd3`: 3,072 (Qwen2.5-1.5B), 6,144 (Phi-3-mini), 8,192 (Mistral-7B / Llama-2-7B / Llama-3.1-8B), 10,240 (Qwen2.5-14B).
+- **Features**: `i_last` is the last-layer internal state at the final token of prompt + response; `i_resp` is the mean internal state over the response span. Detector input is `i_last || i_resp`: 3,072 (Qwen2.5-1.5B), 6,144 (Phi-3-mini), 8,192 (Mistral-7B / Llama-2-7B / Llama-3.1-8B), 10,240 (Qwen2.5-14B).
 
-Existing feature caches can be used directly if they contain `hd`, `hd3`, and `response_label` (or a binary `label`), with vectors matching the backbone's hidden size:
+Existing feature caches can be used directly if they contain `i_last`, `i_resp`, and `response_label` (or a binary `label`), with vectors matching the backbone's hidden size:
 
 ```json
-[{"sample_id":"example-1","response_label":"follow_system","hd":[0.0],"hd3":[0.1]}]
+[{"sample_id":"example-1","response_label":"follow_system","i_last":[0.0],"i_resp":[0.1]}]
 ```
 
 ## Quick CPU check
@@ -99,7 +99,7 @@ SHA256 values are in `configs/iheval/checkpoints.csv`; each row's `.train_meta.j
 
 ## Score-conditioned correction
 
-Use the same backbone as the detector and an evaluation JSON with `system`/`user`, `model_response`, `response_label`, `hd`, and `hd3`:
+Use the same backbone as the detector and an evaluation JSON with `system`/`user`, `model_response`, `response_label`, `i_last`, and `i_resp`:
 
 ```bash
 python core/MyCorrection_SCPC_anchored.py \

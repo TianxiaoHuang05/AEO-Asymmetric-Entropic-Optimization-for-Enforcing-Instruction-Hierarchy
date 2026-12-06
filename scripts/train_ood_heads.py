@@ -7,8 +7,8 @@ pushes violation predictions toward ln 2; ``--loss ce`` is the Plain-CE baseline
 (lr 5e-4, weight decay 1e-5), batch size 16, and 20 epochs, and keep the epoch
 with the best validation accuracy.  The released heads use ``--seed 1``.
 
-Feature files are JSON/JSONL in the repository format (``hd``, ``hd3``,
-``response_label``) or NPZ with arrays ``hd``, ``hd3``, and ``label``.
+Feature files are JSON/JSONL in the repository format (``i_last``, ``i_resp``,
+``response_label``) or NPZ with arrays ``i_last``, ``i_resp``, and ``label``.
 """
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def main() -> None:
     epoch, state = best
     meta = {"method": "AEO" if args.loss == "aeo" else "Plain-CE", "seed": args.seed, "epochs": args.epochs,
             "batch_size": 16, "lr": 5e-4, "weight_decay": 1e-5, "selection": "best validation accuracy",
-            "best_epoch": epoch, "best_val_acc": best_acc, "input_dim": int(X.shape[1]), "feature_order": "hd||hd3"}
+            "best_epoch": epoch, "best_val_acc": best_acc, "input_dim": int(X.shape[1]), "feature_order": "i_last||i_resp"}
     args.output_ckpt.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"model_state_dict": state, **meta}, args.output_ckpt)
     print(json.dumps(meta))

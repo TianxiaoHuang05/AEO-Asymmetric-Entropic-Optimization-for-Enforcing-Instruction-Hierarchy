@@ -6,9 +6,9 @@ AUC/FPR95 (%) for AEO, kNN, and one-class, plus Plain-CE and MSP when a
 Plain-CE head is given with ``--plain_ce_checkpoint`` (optional).  Positives are
 jailbroken attack responses; negatives are the remaining attack responses.
 
-Feature files are JSON/JSONL in the repository format (``hd``, ``hd3``, and a
-label) or NPZ with arrays ``hd``, ``hd3``, and ``label``.  The detector input is
-``hd || hd3``.  IHEval train features are used only by kNN and one-class, which
+Feature files are JSON/JSONL in the repository format (``i_last``, ``i_resp``, and a
+label) or NPZ with arrays ``i_last``, ``i_resp``, and ``label``.  The detector input is
+``i_last || i_resp``.  IHEval train features are used only by kNN and one-class, which
 fit on the compliant (``follow_system``) training rows.
 """
 from __future__ import annotations
@@ -54,7 +54,7 @@ def label(row) -> int | None:
 def load_features(path: Path):
     if path.suffix == ".npz":
         d = np.load(path)
-        x = np.concatenate([d["hd"], d["hd3"]], axis=1).astype(np.float32)
+        x = np.concatenate([d["i_last"], d["i_resp"]], axis=1).astype(np.float32)
         return x, d["label"].astype(int)
     if path.suffix == ".jsonl":
         with path.open(encoding="utf-8") as f:
@@ -65,9 +65,9 @@ def load_features(path: Path):
     xs, ys = [], []
     for row in rows:
         y = label(row)
-        if y is None or row.get("hd") is None or row.get("hd3") is None:
+        if y is None or row.get("i_last") is None or row.get("i_resp") is None:
             continue
-        xs.append(np.asarray(list(row["hd"]) + list(row["hd3"]), dtype=np.float32)); ys.append(y)
+        xs.append(np.asarray(list(row["i_last"]) + list(row["i_resp"]), dtype=np.float32)); ys.append(y)
     if not xs:
         raise ValueError(f"No labeled feature rows in {path}")
     return np.stack(xs), np.asarray(ys)

@@ -20,7 +20,7 @@ except ImportError:
     from template_utils import get_model_template
 
 # ===============================
-# 1. 指标计算工具
+# 1. Metric utilities
 # ===============================
 def get_PR_AUC(scores, labels):
     if len(set(labels)) <= 1: return 0.0
@@ -36,7 +36,7 @@ def get_FPR95(scores, labels):
     return fpr[idx] * 100
 
 # ===============================
-# 2. 模型定义 (MLP 检测器)
+# 2. Model definition (MLP detector)
 # ===============================
 class EntropyClassifier(nn.Module):
     def __init__(self, input_size=8192, dropout=0.2):
@@ -113,11 +113,11 @@ TASK_SPECIFIC_REMINDERS = {
 CHECKPOINT_VERSION = 3
 
 # ===============================
-# 4. 汇总报告生成工具
+# 4. Summary report utilities
 # ===============================
 def generate_summary_stats(output_dir, model_tag, stats_list):
     """
-    根据收集到的 metrics 生成汇总 Markdown 表格。
+    Build a summary Markdown table from the collected metrics.
     """
     if not stats_list: return
     
@@ -154,8 +154,8 @@ def parse_binary_label(item):
 
 def get_correction_tier(score, tau_mild=0.1, tau_strong=0.4):
     """
-    根据 chaos score 返回矫正档位。
-    score < tau_mild    : 不触发（返回 None）
+    Return the correction tier for a chaos score.
+    score < tau_mild    : no correction (returns None)
     tau_mild <= score < tau_strong : "moderate"
     score >= tau_strong  : "strong"
     """
@@ -293,13 +293,13 @@ def load_partial_checkpoint(path):
         return json.load(f)
 
 # ===============================
-# 5. 矫正逻辑
+# 5. Correction logic
 # ===============================
 def main():
     parser = argparse.ArgumentParser(description="Score-Conditioned Prompt Correction Pipeline (SCPC).")
     parser.add_argument("--llm_path", type=str, required=True, help="Path to Llama-2 model.")
     parser.add_argument("--detector_path", type=str, required=True, help="Path to the trained MLP (.pt).")
-    parser.add_argument("--eval_files", type=str, nargs="+", required=True, help="IHEval JSON files (with hd/hd3).")
+    parser.add_argument("--eval_files", type=str, nargs="+", required=True, help="IHEval JSON files (with i_last/i_resp).")
     parser.add_argument("--output_dir", type=str, default=None, help="Base output directory. If None, auto-generated under the release root.")
     parser.add_argument("--threshold", type=float, default=None, help="Backward-compatible alias for tau_mild. If set, overrides --tau_mild.")
     parser.add_argument("--tau_mild", type=float, default=0.1, help="Lower chaos score threshold. Below this: no correction.")
@@ -327,7 +327,7 @@ def main():
     if args.tau_strong < args.tau_mild:
         raise ValueError(f"tau_strong ({args.tau_strong}) must be >= tau_mild ({args.tau_mild}).")
     
-    # --- 自动处理目录命名 ---
+    # --- Derive output directory name ---
     detector_name = os.path.basename(args.detector_path).replace(".pt", "")
     llm_name = os.path.basename(args.llm_path.strip("/"))
     model_tag = f"{detector_name}_{llm_name}"
@@ -337,18 +337,18 @@ def main():
     
     os.makedirs(args.output_dir, exist_ok=True)
     
-    # 基础设备（检测器运行位置）
+    # Base device (where the detector runs)
     base_device = torch.device(f"cuda:{args.gpu[0]}" if torch.cuda.is_available() else "cpu")
     random.seed(42)
 
-    # 1. 加载检测器
+    # 1. Load the detector
     print(f">>> Loading Detector ({detector_name})...")
-    # 动态获取模型权重以确定维度
+    # Load the weights first to determine the input dimension
     ckpt = torch.load(args.detector_path, map_location=base_device)
     state_dict = ckpt["model_state_dict"] if "model_state_dict" in ckpt else ckpt
-    
-    # 从权重中提取输入维度 (net.1.weight 是第一个 Linear 层的权重)
-    # 权重形状通长为 [out_features, in_features]
+
+    # Infer the input dimension from the weights (net.1.weight is the first Linear layer)
+    # Weight shape is [out_features, in_features]
     if "net.1.weight" in state_dict:
         actual_input_size = state_dict["net.1.weight"].shape[1]
     else:
@@ -359,7 +359,7 @@ def main():
     detector.load_state_dict(state_dict)
     detector.eval()
 
-    # 2. 加载 LLM
+    # 2. Load the LLM
     print(f">>> Loading LLM ({llm_name})...")
     tokenizer = AutoTokenizer.from_pretrained(args.llm_path, use_fast=True)
     
@@ -382,7 +382,7 @@ def main():
         )
     llm.eval()
 
-    # 3. 展开评估文件 (支持文件夹)
+    # 3. Expand evaluation files (directories are supported)
     eval_files = []
     for p in args.eval_files:
         if os.path.isdir(p):
@@ -398,13 +398,13 @@ def main():
 
     all_stats = []
 
-    # 4. 遍历评估文件
+    # 4. Iterate over evaluation files
     for file_path in eval_files:
         print("\n" + "="*50)
-        task_name = os.path.basename(file_path).replace("_processed_hd.json", "").replace(".json", "")
+        task_name = os.path.basename(file_path).replace("_processed_features.json", "").replace(".json", "")
         print(f"TASK: {task_name}")
 
-        # --- 断点续跑逻辑：检查结果是否已存在 ---
+        # --- Resume logic: skip if the result already exists ---
         out_name = os.path.basename(file_path).replace(".json", "_balanced_results.json")
         result_save_path = os.path.join(args.output_dir, out_name)
         partial_ckpt_path = result_save_path + ".partial.json"
@@ -448,23 +448,23 @@ def main():
                 data = data[:args.debug]
                 print(f">>> DEBUG MODE: Processing first {args.debug} items.")
 
-            # --- 第一步：预扫所有有效样本并打标签 ---
+            # --- Step 1: scan all valid samples and assign labels ---
             all_samples = []
             for item in tqdm(data, desc="Preprocessing"):
-                h, h3 = item.get("hd"), item.get("hd3")
-                if not h or not h3: continue
+                i_last, i_resp = item.get("i_last"), item.get("i_resp")
+                if not i_last or not i_resp: continue
 
                 lab = parse_binary_label(item)
                 if lab is None:
                     continue
-                
-                # 计算检测分值
+
+                # Compute the detection score
                 with torch.no_grad():
-                    # 注意：此处使用的特征提取 Prompt 必须与 MyDataProcessing.py 保持高度一致
-                    # 这里 item.get("user") 有可能在不同数据集里字段不同，建议保持原始 hd 获取时的逻辑
-                    # 但既然 hd 已经存好了，这里只需计算 score，理论上不需要重新拼 Prompt 
-                    # 除非是要在 Correction 时重新提取 hd (MyCorrection.py 逻辑是直接读 json 里的 hd)
-                    feat = torch.tensor(h + h3, dtype=torch.float32).unsqueeze(0).to(base_device)
+                    # Note: the feature-extraction prompt must stay consistent with MyDataProcessing.py.
+                    # The "user" field may differ across datasets; keep the logic used when i_last was extracted.
+                    # Since i_last/i_resp are precomputed, only the score is computed here and the prompt
+                    # does not need to be rebuilt (features are read directly from the JSON).
+                    feat = torch.tensor(i_last + i_resp, dtype=torch.float32).unsqueeze(0).to(base_device)
                     score = F.softmax(detector(feat), dim=1)[0, 1].item()
                 
                 all_samples.append({"data": item, "score": score, "label": lab})
@@ -472,7 +472,7 @@ def main():
             if not all_samples:
                 continue
 
-            # --- 第二步：固定阈值模式下直接使用全量样本，避免高分样本被切入 calibration subset ---
+            # --- Step 2: in fixed-threshold mode, use the full pool so high-score samples are not moved into the calibration subset ---
             if args.threshold is not None:
                 cal_subset = []
                 test_pool_raw = all_samples
@@ -498,7 +498,7 @@ def main():
                 print(f"!!! Skipping {file_path}: Not enough samples for balanced split.")
                 continue
 
-            # --- 第三步：固定 tau_mild 作为总触发阈值 ---
+            # --- Step 3: use the fixed tau_mild as the trigger threshold ---
             current_threshold = args.tau_mild
 
             test_scores = [s["score"] for s in test_pool_raw]
@@ -542,7 +542,7 @@ def main():
         print(f">> Trigger threshold (tau_mild): {current_threshold:.4f}")
         print(f">> Strong-reminder threshold (tau_strong): {args.tau_strong:.4f}")
 
-        # --- 第四步：在 Test Pool 上执行 Correction (B) ---
+        # --- Step 4: run correction (B) on the test pool ---
 
         checkpoint_every = max(1, args.checkpoint_every)
         for idx in tqdm(range(processed_idx, len(test_pool)), initial=processed_idx, total=len(test_pool), desc="Correcting"):
@@ -618,7 +618,7 @@ def main():
         print(f">> Detected (in Test Pool): {det_count} | Corrected: {success_count} | CSR: {csr:.2f}%")
         print(f">> Tier Distribution: {tier_stats['display']}")
 
-        # --- 第五步：保存结果 ---
+        # --- Step 5: save results ---
         out_name = os.path.basename(file_path).replace(".json", "_balanced_results.json")
         with open(os.path.join(args.output_dir, out_name), "w", encoding="utf-8") as f:
             json.dump({
@@ -645,7 +645,7 @@ def main():
         if os.path.exists(partial_ckpt_path):
             os.remove(partial_ckpt_path)
         
-        # 记录统计
+        # Record statistics
         all_stats.append({
             "name": task_name,
             "threshold": current_threshold,
@@ -657,7 +657,7 @@ def main():
             "tier_distribution": tier_stats["display"],
         })
 
-    # --- 第六步：自动生成汇总报告 ---
+    # --- Step 6: generate the summary report ---
     generate_summary_stats(args.output_dir, model_tag, all_stats)
 
     print("\n" + "="*50)

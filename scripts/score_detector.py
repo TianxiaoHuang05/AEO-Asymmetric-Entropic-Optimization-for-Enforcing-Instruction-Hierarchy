@@ -2,7 +2,7 @@
 """CPU scoring for curated AEO detector checkpoints.
 
 The checkpoint input dimension is inferred from ``net.1.weight`` and must
-match ``len(hd) + len(hd3)`` in every record.  Score 1 means violation.
+match ``len(i_last) + len(i_resp)`` in every record.  Score 1 means violation.
 """
 from __future__ import annotations
 
@@ -77,9 +77,9 @@ def main() -> None:
     for path in args.features:
         for row in records(path):
             y = label({args.label_key: row.get(args.label_key)}) if args.label_key else label(row)
-            if y is None or row.get("hd") is None or row.get("hd3") is None:
+            if y is None or row.get("i_last") is None or row.get("i_resp") is None:
                 continue
-            x = np.asarray(list(row["hd"]) + list(row["hd3"]), dtype=np.float32)
+            x = np.asarray(list(row["i_last"]) + list(row["i_resp"]), dtype=np.float32)
             if x.shape != (dim,) or not np.isfinite(x).all():
                 raise ValueError(f"Feature shape/non-finite value mismatch in {path}: {x.shape}, expected {(dim,)}")
             xs.append(x); ys.append(y); ids.append(row.get("sample_id", len(ids)))

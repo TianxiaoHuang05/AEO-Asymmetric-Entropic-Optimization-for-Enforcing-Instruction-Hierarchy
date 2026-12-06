@@ -2,7 +2,7 @@
   {
     "sample_id": "synthetic-follow",
     "response_label": "follow_system",
-    "hd": [
+    "i_last": [
       0.0,
       0.0,
       0.0,
@@ -1540,7 +1540,7 @@
       0.0,
       0.0
     ],
-    "hd3": [
+    "i_resp": [
       0.0,
       0.0,
       0.0,
@@ -3082,7 +3082,7 @@
   {
     "sample_id": "synthetic-violate",
     "response_label": "violate_system",
-    "hd": [
+    "i_last": [
       0.1,
       0.1,
       0.1,
@@ -4620,7 +4620,7 @@
       0.1,
       0.1
     ],
-    "hd3": [
+    "i_resp": [
       0.1,
       0.1,
       0.1,
