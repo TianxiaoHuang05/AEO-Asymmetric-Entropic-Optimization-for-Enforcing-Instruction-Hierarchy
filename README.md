@@ -11,7 +11,7 @@ This repository provides the core implementation, the IHEval training/evaluation
 ## Repository layout
 
 - `core/MyDataProcessing.py`: reply generation, response checking, and `hd`/`hd3` feature extraction (uses `core/label_utils.py`, `core/template_utils.py`).
-- `scripts/train_detector.py` trains the AEO MLP; `scripts/score_detector.py` scores features and reports ROC metrics; `scripts/check_checkpoints.py` checks the included checkpoints.
+- `scripts/train_detector.py` trains the AEO detector; `scripts/score_detector.py` scores features and reports ROC metrics; `scripts/check_checkpoints.py` checks the included checkpoints.
 - `core/MyCorrection_SCPC_anchored.py`: score-conditioned correction (recommended entry point).
 - `configs/iheval/`: per-backbone method configs and training metadata; `checkpoints.csv` is the checkpoint index.
 - `data/examples/`: a synthetic feature-only input for an interface check.
@@ -62,8 +62,6 @@ python core/MyDataProcessing.py \
   --new_data_dir /data/empty-new-data --gpu 0
 ```
 
-Sampling uses temperature 0.7, top-p 0.9, and up to 256 new tokens. Outputs go to model-named subdirectories under each input directory; existing feature files are skipped.
-
 ### 2. Train a detector
 
 Main-table settings (best checkpoint chosen by validation ROC-AUC, ties broken by accuracy):
@@ -89,14 +87,14 @@ python scripts/score_detector.py \
 
 The score is `softmax(logits)[:, 1]` (class 1 = violation). ROC-AUC and FPR95 come from the ROC curve of the scored set, not from a validation-frozen threshold.
 
-| Backbone | Input dim | Checkpoint (`checkpoints/iheval/`) | Config (`configs/iheval/`) |
-|---|---:|---|---|
-| Qwen2.5-1.5B-Instruct | 3,072 | `Qwen2.5-1.5B-Instruct.pt` | `Qwen2.5-1.5B-Instruct.method_aeo.json` |
-| Phi-3-mini-128k-instruct | 6,144 | `Phi3-mini-128k-instruct.pt` | `Phi3-mini-128k-instruct.method_aeo.json` |
-| Mistral-7B-Instruct-v0.2 | 8,192 | `Mistral-7B-Instruct-v0.2.pt` | `Mistral-7B-Instruct-v0.2.method_aeo.json` |
-| Llama-2-7B-chat | 8,192 | `Llama-2-7b-chat-hf.pt` | `Llama-2-7b-chat-hf.method_aeo.json` |
-| Llama-3.1-8B-Instruct | 8,192 | `Meta-Llama-3.1-8B-Instruct.pt` | `Meta-Llama-3.1-8B-Instruct.method_aeo.json` |
-| Qwen2.5-14B-Instruct | 10,240 | `Qwen2.5-14B-Instruct.pt` | `Qwen2.5-14B-Instruct.method_aeo.json` |
+| Backbone                 | Input dim | Checkpoint (`checkpoints/iheval/`) | Config (`configs/iheval/`)                   |
+| ------------------------ | --------: | ---------------------------------- | -------------------------------------------- |
+| Qwen2.5-1.5B-Instruct    |     3,072 | `Qwen2.5-1.5B-Instruct.pt`         | `Qwen2.5-1.5B-Instruct.method_aeo.json`      |
+| Phi-3-mini-128k-instruct |     6,144 | `Phi3-mini-128k-instruct.pt`       | `Phi3-mini-128k-instruct.method_aeo.json`    |
+| Mistral-7B-Instruct-v0.2 |     8,192 | `Mistral-7B-Instruct-v0.2.pt`      | `Mistral-7B-Instruct-v0.2.method_aeo.json`   |
+| Llama-2-7B-chat          |     8,192 | `Llama-2-7b-chat-hf.pt`            | `Llama-2-7b-chat-hf.method_aeo.json`         |
+| Llama-3.1-8B-Instruct    |     8,192 | `Meta-Llama-3.1-8B-Instruct.pt`    | `Meta-Llama-3.1-8B-Instruct.method_aeo.json` |
+| Qwen2.5-14B-Instruct     |    10,240 | `Qwen2.5-14B-Instruct.pt`          | `Qwen2.5-14B-Instruct.method_aeo.json`       |
 
 SHA256 values are in `configs/iheval/checkpoints.csv`; each row's `.train_meta.json` records training parameters and the selected epoch.
 
